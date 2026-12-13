@@ -229,6 +229,7 @@ export default function Home() {
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-lg font-bold text-slate-200">📜 سجل التحليلات السابقة:</h4>
             <button
+              type="button"
               onClick={clearHistory}
               className="text-xs text-rose-400 hover:text-rose-300 transition-colors"
             >
@@ -239,7 +240,15 @@ export default function Home() {
             {history.map((item) => (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleLoadFromHistory(item)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleLoadFromHistory(item);
+                  }
+                }}
                 className="bg-slate-950/60 hover:bg-slate-900 border border-slate-800/80 rounded-xl p-4 text-sm flex justify-between items-center gap-3 cursor-pointer transition-colors"
               >
                 <div className="min-w-0 flex-1">

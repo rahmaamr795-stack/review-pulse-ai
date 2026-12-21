@@ -49,10 +49,10 @@ export async function POST(request: Request) {
       .join('\n');
 
     const prompt = isBulk
-      ? `You are an AI customer review analyst for businesses. Analyze the following ${reviewsToAnalyze.length} customer reviews together and return strictly valid JSON matching this schema:
+      ? `You are an AI customer review analyst for US businesses. Analyze the following ${reviewsToAnalyze.length} customer reviews together and return strictly valid JSON matching this schema:
 {
-  "sentiment": "إيجابي" | "سلبي" | "محايد",
-  "summary": "ملخص تنفيذي شامل للتقييمات باللغة العربية يوضح أبرز نقاط القوة والشكاوى",
+  "sentiment": "Positive" | "Negative" | "Neutral",
+  "summary": "Clear, proofread executive summary in natural English covering top strengths, recurring complaints, and no typos or duplicated words",
   "breakdown": {
     "total": ${reviewsToAnalyze.length},
     "positive": 0,
@@ -61,22 +61,22 @@ export async function POST(request: Request) {
   },
   "recommendations": [
     {
-      "title": "عنوان التوصية بالعربية",
-      "description": "إجراء عملي محدد لتحسين التجربة بناءً على التقييمات"
+      "title": "Actionable recommendation title in English",
+      "description": "Specific, practical next step in English based on the reviews"
     }
   ]
 }
 
 Reviews:
 ${formattedReviews}`
-      : `You are an AI review analyst. Analyze the following customer review and return strictly valid JSON matching this schema:
+      : `You are an AI review analyst for US businesses. Analyze the following customer review and return strictly valid JSON matching this schema:
 {
-  "sentiment": "إيجابي" | "سلبي" | "محايد",
-  "summary": "ملخص قصير ومباشر باللغة العربية",
+  "sentiment": "Positive" | "Negative" | "Neutral",
+  "summary": "Short, direct summary in natural English with no typos",
   "recommendations": [
     {
-      "title": "عنوان التوصية بالعربية",
-      "description": "شرح مختصر للتوصية بالعربية"
+      "title": "Actionable recommendation title in English",
+      "description": "Brief, practical explanation in English"
     }
   ]
 }
@@ -103,8 +103,8 @@ Review to analyze: "${reviewsToAnalyze[0]}"`;
     const rawBreakdown: Partial<BulkStats> = parsed?.breakdown || {};
 
     const data = {
-      sentiment: parsed?.sentiment || 'محايد',
-      summary: parsed?.summary || 'تم التحليل بنجاح.',
+      sentiment: parsed?.sentiment || 'Neutral',
+      summary: parsed?.summary || 'Analysis completed.',
       recommendations: Array.isArray(parsed?.recommendations)
         ? parsed.recommendations
         : [],

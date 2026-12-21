@@ -66,7 +66,7 @@ export default function Home() {
     const text = await file.text();
     const lines = parseBulkLines(text);
     if (lines.length === 0) {
-      setError("الملف لا يحتوي على تقييمات صالحة.");
+      setError("The file does not contain any valid reviews.");
       return;
     }
 
@@ -81,12 +81,12 @@ export default function Home() {
     const trimmedSingle = inputText.trim();
 
     if (mode === "single" && !trimmedSingle) {
-      setError("من فضلك اكتب تقييم أو نص أولاً قبل التحليل!");
+      setError("Please enter a review or text before analyzing.");
       return;
     }
 
     if (mode === "bulk" && parsedBulk.length === 0) {
-      setError("من فضلك أدخل تقييمين أو أكثر أو ارفع ملف CSV.");
+      setError("Please enter at least one review or upload a CSV/TXT file.");
       return;
     }
 
@@ -109,7 +109,7 @@ export default function Home() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.error || "فشل تحليل التقييم من الخادم");
+        throw new Error(result.error || "Failed to analyze review on the server.");
       }
 
       const apiData = result.data || {};
@@ -118,15 +118,15 @@ export default function Home() {
           typeof crypto !== "undefined" && crypto.randomUUID
             ? crypto.randomUUID()
             : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        sentiment: apiData.sentiment || "محايد",
-        summary: apiData.summary || "تم تحليل النص بنجاح.",
+        sentiment: apiData.sentiment || "Neutral",
+        summary: apiData.summary || "Analysis completed.",
         recommendations: Array.isArray(apiData.recommendations)
           ? apiData.recommendations
           : [],
         mode: apiData.mode === "bulk" ? "bulk" : "single",
         totalReviews: apiData.totalReviews || 1,
         breakdown: apiData.breakdown,
-        timestamp: new Date().toLocaleTimeString("ar-EG", {
+        timestamp: new Date().toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
         }),
@@ -142,7 +142,7 @@ export default function Home() {
       }
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء التحليل";
+        err instanceof Error ? err.message : "An unexpected error occurred during analysis.";
       setError(message);
     } finally {
       setIsLoading(false);
@@ -157,14 +157,14 @@ export default function Home() {
       .join("\n");
 
     const breakdownText = analysisData.breakdown
-      ? `الإحصائيات: إيجابي ${analysisData.breakdown.positive} | سلبي ${analysisData.breakdown.negative} | محايد ${analysisData.breakdown.neutral}`
+      ? `Breakdown: Positive ${analysisData.breakdown.positive} | Negative ${analysisData.breakdown.negative} | Neutral ${analysisData.breakdown.neutral}`
       : "";
 
     const fullText = [
-      `المشاعر: ${analysisData.sentiment}`,
+      `Sentiment: ${analysisData.sentiment}`,
       breakdownText,
-      `الملخص: ${analysisData.summary}`,
-      recsText ? `التوصيات:\n${recsText}` : "",
+      `Summary: ${analysisData.summary}`,
+      recsText ? `Recommendations:\n${recsText}` : "",
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -194,10 +194,11 @@ export default function Home() {
   };
 
   const getSentimentBadgeClass = (sentiment: string) => {
-    if (sentiment.includes("إيجابي")) {
+    const normalized = sentiment.toLowerCase();
+    if (normalized.includes("positive") || sentiment.includes("إيجابي")) {
       return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
     }
-    if (sentiment.includes("سلبي")) {
+    if (normalized.includes("negative") || sentiment.includes("سلبي")) {
       return "bg-rose-500/10 text-rose-400 border-rose-500/30";
     }
     return "bg-amber-500/10 text-amber-400 border-amber-500/30";
@@ -206,17 +207,17 @@ export default function Home() {
   const bulkCount = parseBulkLines(bulkText).length;
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-6 md:p-12 flex flex-col items-center">
+    <main dir="ltr" className="min-h-screen bg-slate-950 text-white p-6 md:p-12 flex flex-col items-center">
       <div className="w-full max-w-2xl text-center mb-8">
         <h1 className="text-3xl md:text-4xl font-extrabold mb-2">
           ReviewPulse AI 🚀
         </h1>
         <p className="text-slate-400 text-sm md:text-base">
-          لوحة تحليلات وتقييمات العملاء الذكية
+          AI-powered customer review & sentiment analytics
         </p>
       </div>
 
-      {/* نموذج الإدخال والتحقق */}
+      {/* Input & validation form */}
       <div className="w-full max-w-2xl bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm mb-8">
         <div className="flex gap-2 mb-4">
           <button
@@ -231,7 +232,7 @@ export default function Home() {
                 : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
             }`}
           >
-            تحليل فردي
+            Single Review
           </button>
           <button
             type="button"
@@ -245,7 +246,7 @@ export default function Home() {
                 : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
             }`}
           >
-            تحليل جماعي (Bulk)
+            Bulk Analysis
           </button>
         </div>
 
@@ -253,7 +254,7 @@ export default function Home() {
           {mode === "single" ? (
             <div>
               <label className="block text-sm font-semibold text-slate-300 mb-2">
-                أدخل تقييم العميل أو النص للتحليل:
+                Enter a customer review or text to analyze:
               </label>
               <textarea
                 value={inputText}
@@ -261,7 +262,7 @@ export default function Home() {
                   setInputText(e.target.value);
                   if (error) setError("");
                 }}
-                placeholder="اكتب هنا..."
+                placeholder="Paste or type a review here..."
                 rows={4}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors resize-none"
               />
@@ -270,10 +271,10 @@ export default function Home() {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label className="text-sm font-semibold text-slate-300">
-                  الصق عدة تقييمات (تقييم في كل سطر — حتى 50):
+                  Paste multiple reviews (one per line — up to 50):
                 </label>
                 <span className="text-xs text-blue-400 font-semibold">
-                  {bulkCount} تقييم جاهز
+                  {bulkCount} {bulkCount === 1 ? "review" : "reviews"} ready
                 </span>
               </div>
               <textarea
@@ -288,7 +289,7 @@ export default function Home() {
               />
               <div>
                 <label className="block text-xs text-slate-400 mb-1">
-                  أو ارفع ملف CSV / TXT:
+                  Or upload a CSV / TXT file:
                 </label>
                 <input
                   type="file"
@@ -310,24 +311,25 @@ export default function Home() {
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-blue-500/25 disabled:opacity-50"
           >
             {isLoading
-              ? "جاري التحليل..."
+              ? "Analyzing..."
               : mode === "bulk"
-              ? `تحليل ${bulkCount || ""} تقييم دفعة واحدة 📊`
-              : "تحليل التقييم 🔍"}
+              ? `Analyze ${bulkCount || ""} ${bulkCount === 1 ? "Review" : "Reviews"} 📊`
+              : "Analyze Review 🔍"}
           </button>
         </form>
       </div>
 
-      {/* عرض النتيجة الحالية */}
+      {/* Current analysis result */}
       {analysisData && (
         <div className="w-full max-w-2xl space-y-6 mb-8">
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm space-y-5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <h3 className="text-xl font-bold text-white">
-                نتائج التحليل{" "}
+                Analysis Results{" "}
                 {analysisData.mode === "bulk" && (
                   <span className="text-xs font-normal text-slate-400">
-                    ({analysisData.totalReviews} تقييم)
+                    ({analysisData.totalReviews}{" "}
+                    {analysisData.totalReviews === 1 ? "review" : "reviews"})
                   </span>
                 )}
               </h3>
@@ -344,7 +346,7 @@ export default function Home() {
                   onClick={handleCopyResult}
                   className="px-3 py-1 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition-colors"
                 >
-                  {copied ? "تم النسخ ✓" : "نسخ النتيجة 📋"}
+                  {copied ? "Copied ✓" : "Copy Result 📋"}
                 </button>
               </div>
             </div>
@@ -352,19 +354,19 @@ export default function Home() {
             {analysisData.breakdown && (
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">
-                  <p className="text-xs text-emerald-300">إيجابي</p>
+                  <p className="text-xs text-emerald-300">Positive</p>
                   <p className="text-lg font-bold text-emerald-400">
                     {analysisData.breakdown.positive}
                   </p>
                 </div>
                 <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">
-                  <p className="text-xs text-rose-300">سلبي</p>
+                  <p className="text-xs text-rose-300">Negative</p>
                   <p className="text-lg font-bold text-rose-400">
                     {analysisData.breakdown.negative}
                   </p>
                 </div>
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
-                  <p className="text-xs text-amber-300">محايد</p>
+                  <p className="text-xs text-amber-300">Neutral</p>
                   <p className="text-lg font-bold text-amber-400">
                     {analysisData.breakdown.neutral}
                   </p>
@@ -379,7 +381,7 @@ export default function Home() {
             {analysisData.recommendations.length > 0 && (
               <div className="pt-3 border-t border-slate-800 space-y-3">
                 <h4 className="text-sm font-bold text-slate-200">
-                  التوصيات المقترحة:
+                  Recommended Actions:
                 </h4>
                 <div className="space-y-2.5">
                   {analysisData.recommendations.map((rec, idx) => (
@@ -402,19 +404,19 @@ export default function Home() {
         </div>
       )}
 
-      {/* قسم سجل التحليلات (History Feature) باستخدام LocalStorage */}
+      {/* History section (LocalStorage) */}
       {history.length > 0 && (
         <div className="w-full max-w-2xl bg-slate-900/50 border border-slate-800 rounded-2xl p-6 shadow-lg">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-lg font-bold text-slate-200">
-              📜 سجل التحليلات السابقة:
+              📜 Analysis History:
             </h4>
             <button
               type="button"
               onClick={clearHistory}
               className="text-xs text-rose-400 hover:text-rose-300 transition-colors"
             >
-              مسح السجل
+              Clear History
             </button>
           </div>
           <div className="space-y-3">
@@ -457,7 +459,7 @@ export default function Home() {
                   onClick={(e) => handleDeleteItem(item.id, e)}
                   className="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-500/10 transition-colors shrink-0"
                 >
-                  حذف
+                  Delete
                 </button>
               </div>
             ))}
